@@ -1,0 +1,9 @@
+com\backend\kindkart\service\ItemService.class
+com\backend\kindkart\service\UserService.class
+com\backend\kindkart\KindkartApplication.class
+com\backend\kindkart\controller\UserController.class
+com\backend\kindkart\controller\ItemController.class
+com\backend\kindkart\model\User.class
+com\backend\kindkart\repository\UserRepository.class
+com\backend\kindkart\model\Item.class
+com\backend\kindkart\repository\ItemRepository.class

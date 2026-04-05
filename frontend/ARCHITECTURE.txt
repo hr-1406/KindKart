@@ -1,0 +1,239 @@
+┌─────────────────────────────────────────────────────────────────┐
+│                    KINDKART REACT APPLICATION                   │
+│                         Component Tree                          │
+└─────────────────────────────────────────────────────────────────┘
+
+                            main.jsx
+                               │
+                               ▼
+                         AuthProvider
+                               │
+                               ▼
+                            Router
+                               │
+                               ▼
+                            App.jsx
+                               │
+                ┌──────────────┴──────────────┐
+                │                             │
+             Navbar                      <Routes>
+                                              │
+                    ┌─────────────────────────┼─────────────────────────┐
+                    │                         │                         │
+                    ▼                         ▼                         ▼
+                  Home                    Login                    Register
+                    │                         │                         │
+              ┌─────┴─────┐                   │                         │
+              │           │                   │                         │
+          Hero Section  Features         Form + Auth              Form + Auth
+                                              │                         │
+                                              └──────────┬──────────────┘
+                                                         │
+                                                         ▼
+                                                 useAuth Hook
+                                                         │
+                                                         │
+                    ┌────────────────────────────────────┼────────────────────┐
+                    │                                    │                    │
+                    ▼                                    ▼                    ▼
+                ItemList                          ProtectedRoute          AddItem
+                    │                                    │                    │
+        ┌───────────┼──────────┐                        │              ┌─────┴─────┐
+        │           │          │                        │              │           │
+    Filter      Items Grid  API Call              Checks Auth      Form Fields  API Call
+                    │                                               │
+                    ▼                                               ▼
+              Item Cards                                    Auto-fill user data
+
+
+┌─────────────────────────────────────────────────────────────────┐
+│                         STATE MANAGEMENT                        │
+└─────────────────────────────────────────────────────────────────┘
+
+    AuthContext (Global)
+    ┌─────────────────────────────────────────┐
+    │ • user                                  │
+    │ • isAuthenticated                       │
+    │ • loading                               │
+    │ • login(userData)                       │
+    │ • logout()                              │
+    │ • register(userData)                    │
+    └─────────────────────────────────────────┘
+                    │
+                    ├──> localStorage (Persistence)
+                    │
+                    └──> Consumed by all components via useAuth()
+
+
+┌─────────────────────────────────────────────────────────────────┐
+│                         API SERVICE LAYER                       │
+└─────────────────────────────────────────────────────────────────┘
+
+         api.js (Axios Instance)
+         ┌─────────────────────────┐
+         │  Base URL: localhost:8080│
+         └─────────────────────────┘
+                    │
+         ┌──────────┴──────────┐
+         │                     │
+      userAPI              itemAPI
+         │                     │
+    ┌────┴────┐          ┌─────┴──────┐
+    │         │          │            │
+register   login    getAllItems   addItem
+    │         │          │            │
+    ▼         ▼          ▼            ▼
+ Backend  Backend   Backend      Backend
+  POST     POST       GET          POST
+
+
+┌─────────────────────────────────────────────────────────────────┐
+│                      ROUTING STRUCTURE                          │
+└─────────────────────────────────────────────────────────────────┘
+
+    React Router (BrowserRouter)
+    │
+    ├─── / ──────────────────────> Home (Public)
+    │
+    ├─── /login ─────────────────> Login (Public)
+    │
+    ├─── /register ──────────────> Register (Public)
+    │
+    ├─── /items ─────────────────> ItemList (Public)
+    │
+    └─── /donate ────────────────> AddItem (Protected)
+                                       │
+                                       └─> Requires Authentication
+
+
+┌─────────────────────────────────────────────────────────────────┐
+│                        DATA FLOW EXAMPLE                        │
+│                    (User Donates an Item)                       │
+└─────────────────────────────────────────────────────────────────┘
+
+    1. User clicks "Donate Item" in Navbar
+              │
+              ▼
+    2. Router navigates to /donate
+              │
+              ▼
+    3. ProtectedRoute checks isAuthenticated
+              │
+              ├─ Yes ──> Render AddItem component
+              │
+              └─ No ───> Redirect to /login
+              
+    4. AddItem loads with pre-filled user data from AuthContext
+              │
+              ▼
+    5. User fills form and clicks "Donate Item"
+              │
+              ▼
+    6. Form validation runs (client-side)
+              │
+              ▼
+    7. API call: itemAPI.addItem(formData)
+              │
+              ▼
+    8. Backend POST /api/items
+              │
+              ├─ Success ──> Show success message
+              │              │
+              │              └─> Redirect to /items after 2 seconds
+              │
+              └─ Error ────> Show error message
+
+
+┌─────────────────────────────────────────────────────────────────┐
+│                    AUTHENTICATION FLOW                          │
+└─────────────────────────────────────────────────────────────────┘
+
+    Registration:
+    Register Component → userAPI.register() → Backend
+                                    │
+                                    ├─ Success
+                                    │    │
+                                    │    └─> AuthContext.register(userData)
+                                    │              │
+                                    │              ├─> Save to localStorage
+                                    │              │
+                                    │              └─> Navigate to /items
+                                    │
+                                    └─ Error → Show error message
+
+    Login:
+    Login Component → userAPI.login() → Backend
+                              │
+                              ├─ Success
+                              │    │
+                              │    └─> AuthContext.login(userData)
+                              │              │
+                              │              ├─> Save to localStorage
+                              │              │
+                              │              └─> Navigate to /items
+                              │
+                              └─ Error → Show error message
+
+    Logout:
+    Navbar → AuthContext.logout()
+                    │
+                    ├─> Clear localStorage
+                    │
+                    └─> Navigate to /login
+
+
+┌─────────────────────────────────────────────────────────────────┐
+│                     STYLING ARCHITECTURE                        │
+└─────────────────────────────────────────────────────────────────┘
+
+    index.css (Global Styles)
+    ├─ CSS Variables (colors, shadows, etc.)
+    ├─ Reset styles
+    ├─ Utility classes
+    └─ Global button/form styles
+
+    Component-specific CSS files:
+    ├─ Navbar.css
+    ├─ Home.css
+    ├─ Auth.css (Login & Register)
+    ├─ ItemList.css
+    └─ AddItem.css
+
+    Design System:
+    ├─ Colors: Primary (Indigo), Secondary (Green), etc.
+    ├─ Shadows: sm, md, lg, xl
+    ├─ Border radius: 8px
+    ├─ Transitions: 0.3s ease
+    └─ Responsive breakpoints
+
+
+┌─────────────────────────────────────────────────────────────────┐
+│                  KEY REACT PATTERNS USED                        │
+└─────────────────────────────────────────────────────────────────┘
+
+    1. Context API Pattern
+       - AuthContext for global auth state
+       - Custom useAuth hook for easy consumption
+
+    2. Protected Routes Pattern
+       - ProtectedRoute wrapper component
+       - Checks authentication before rendering
+
+    3. Container/Presentational Pattern
+       - Smart components (data fetching)
+       - Dumb components (presentation)
+
+    4. Form Handling Pattern
+       - Controlled components
+       - Local state for form data
+       - Validation before submission
+
+    5. API Service Layer Pattern
+       - Centralized API calls
+       - Consistent error handling
+       - Reusable across components
+
+    6. Responsive Design Pattern
+       - Mobile-first CSS
+       - Media queries
+       - Flexible grid layouts
